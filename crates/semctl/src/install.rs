@@ -12,6 +12,7 @@ const ALL_TOOLS: &[&str] = &[
     "codex",
     "gemini-cli",
     "copilot-cli",
+    "antigravity",
 ];
 
 pub fn run_install(all: bool, tool: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
@@ -53,6 +54,7 @@ fn install_tool(tool: &str) -> Result<(), Box<dyn std::error::Error>> {
         "codex" => install_codex(),
         "gemini-cli" => install_gemini_cli(),
         "copilot-cli" => install_copilot_cli(),
+        "antigravity" => install_antigravity(),
         other => Err(format!("unknown tool: {other}").into()),
     }
 }
@@ -64,6 +66,7 @@ fn uninstall_tool(tool: &str) -> Result<(), Box<dyn std::error::Error>> {
         "codex" => uninstall_codex(),
         "gemini-cli" => uninstall_gemini_cli(),
         "copilot-cli" => uninstall_copilot_cli(),
+        "antigravity" => uninstall_antigravity(),
         other => Err(format!("unknown tool: {other}").into()),
     }
 }
@@ -598,6 +601,7 @@ fn install_launch_hook(tool: &str) -> Result<(), Box<dyn std::error::Error>> {
         "codex" => merge_codex_launch_hook(),
         "gemini-cli" => merge_gemini_launch_hook(),
         "copilot-cli" => merge_copilot_launch_hook(),
+        "antigravity" => merge_antigravity_launch_hook(),
         _ => Ok(()),
     }
 }
@@ -609,6 +613,7 @@ fn remove_launch_hook(tool: &str) -> Result<(), Box<dyn std::error::Error>> {
         "codex" => home_dir().join(".codex/hooks.json"),
         "gemini-cli" => home_dir().join(".gemini/settings.json"),
         "copilot-cli" => home_dir().join(".copilot/hooks.json"),
+        "antigravity" => home_dir().join(".gemini/config/hooks.json"),
         _ => return Ok(()),
     };
     remove_marked_launch_hooks(&path, "hooks")
@@ -788,6 +793,100 @@ fn home_dir() -> PathBuf {
         return PathBuf::from(profile);
     }
     PathBuf::from(".")
+}
+
+fn install_antigravity() -> Result<(), Box<dyn std::error::Error>> {
+    let path = home_dir().join(".gemini/config/hooks.json");
+    merge_antigravity_hooks(&path)
+}
+
+fn uninstall_antigravity() -> Result<(), Box<dyn std::error::Error>> {
+    let path = home_dir().join(".gemini/config/hooks.json");
+    remove_antigravity_hooks(&path)
+}
+
+fn merge_antigravity_hooks(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    fs::create_dir_all(path.parent().unwrap())?;
+    let mut root: serde_json::Value = if path.exists() {
+        serde_json::from_str(&fs::read_to_string(path)?)?
+    } else {
+        serde_json::json!({})
+    };
+
+    let root_obj = root
+        .as_object_mut()
+        .ok_or("invalid antigravity hooks.json structure")?;
+
+    if !root_obj.contains_key("semaphore-hook") {
+        root_obj.insert("semaphore-hook".to_string(), serde_json::json!({}));
+    }
+
+    let hook_group = root_obj
+        .get_mut("semaphore-hook")
+        .and_then(|v| v.as_object_mut())
+        .ok_or("invalid semaphore-hook structure")?;
+
+    set_antigravity_hook(hook_group, "PreInvocation", "yellow", "thinking", "");
+    set_antigravity_hook(hook_group, "PreToolUse", "red", "writing", "write_.*|replace_.*|multi_replace_.*");
+    set_antigravity_hook(hook_group, "PostToolUse", "yellow", "thinking", ".*");
+    set_antigravity_hook(hook_group, "PostInvocation", "green", "idle", "");
+
+    fs::write(path, serde_json::to_string_pretty(&root)?)?;
+    Ok(())
+}
+
+fn set_antigravity_hook(
+    hooks: &mut serde_json::Map<String, serde_json::Value>,
+    event: &str,
+    state: &str,
+    reason: &str,
+    matcher: &str,
+) {
+    let mut handler = serde_json::json!({
+        "type": "command",
+        "command": hook_command(state, reason),
+        MARKER: true
+    });
+
+    let mut event_entry = if !matcher.is_empty() {
+        serde_json::json!({
+            "matcher": matcher,
+            "hooks": [handler]
+        })
+    } else {
+        handler
+    };
+
+    // PreInvocation and PostInvocation expect an array directly, others might expect objects with `matcher` and `hooks` or just arrays of handlers.
+    // The doc says PreInvocation ignores matcher and is a list of handlers directly.
+    let entry_array = serde_json::Value::Array(vec![event_entry]);
+
+    hooks.insert(event.to_string(), entry_array);
+}
+
+fn remove_antigravity_hooks(path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    if !path.exists() {
+        return Ok(());
+    }
+    let mut root: serde_json::Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+    let Some(hooks) = root.as_object_mut() else {
+        return Ok(());
+    };
+
+    let events = vec!["PreInvocation", "PreToolUse", "PostToolUse", "PostInvocation"];
+    for event in events {
+        if let Some(value) = hooks.get_mut(event) {
+            if let Some(arr) = value.as_array_mut() {
+                arr.retain(|entry| entry.get(MARKER) != Some(&serde_json::Value::Bool(true)));
+            }
+        }
+    }
+    fs::write(path, serde_json::to_string_pretty(&root)?)?;
+    Ok(())
+}
+
+fn merge_antigravity_launch_hook() -> Result<(), Box<dyn std::error::Error>> {
+    Ok(())
 }
 
 #[cfg(test)]

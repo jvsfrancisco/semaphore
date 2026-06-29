@@ -56,6 +56,7 @@ fn tool_config_paths() -> Vec<(&'static str, PathBuf)> {
         ("codex", home.join(".codex/hooks.json")),
         ("gemini-cli", home.join(".gemini/settings.json")),
         ("copilot-cli", home.join(".copilot/hooks.json")),
+        ("antigravity", home.join(".gemini/config/hooks.json")),
     ]
 }
 

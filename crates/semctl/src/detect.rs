@@ -16,6 +16,7 @@ const TOOLS: &[(&str, &str)] = &[
     ("codex", "Codex CLI"),
     ("gemini-cli", "Gemini CLI"),
     ("copilot-cli", "Copilot CLI"),
+    ("antigravity", "Antigravity"),
 ];
 
 pub fn detect_tools() -> Vec<ToolStatus> {
@@ -41,6 +42,7 @@ pub fn tool_config_path(home: &Path, tool: &str) -> PathBuf {
         "codex" => home.join(".codex/hooks.json"),
         "gemini-cli" => home.join(".gemini/settings.json"),
         "copilot-cli" => home.join(".copilot/hooks.json"),
+        "antigravity" => home.join(".gemini/config/hooks.json"),
         _ => home.join(format!(".{tool}/hooks.json")),
     }
 }
@@ -56,6 +58,7 @@ pub fn is_tool_installed(home: &Path, tool: &str) -> bool {
         "codex" => home.join(".codex").exists() || command_exists("codex"),
         "gemini-cli" => home.join(".gemini").exists() || command_exists("gemini"),
         "copilot-cli" => home.join(".copilot").exists() || command_exists("gh"),
+        "antigravity" => home.join(".gemini/config").exists() || command_exists("agy"),
         _ => false,
     }
 }
@@ -127,7 +130,7 @@ mod tests {
     #[test]
     fn detect_tools_returns_all_entries() {
         let tools = detect_tools();
-        assert_eq!(tools.len(), 5);
+        assert_eq!(tools.len(), 6);
         assert!(tools.iter().any(|t| t.id == "cursor"));
     }
 }

@@ -55,7 +55,7 @@ function createMockSocket(): MockSocket {
   };
 }
 
-function mockSuccessfulResponse(response: string): MockSocket {
+function mockSuccessfulResponse(response: string) {
   const socket = createMockSocket();
   createConnectionMock.mockReturnValue(socket);
 

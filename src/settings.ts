@@ -501,6 +501,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("connect-codex")?.addEventListener("click", () => connectTool("codex"));
   document.getElementById("connect-gemini")?.addEventListener("click", () => connectTool("gemini-cli"));
   document.getElementById("connect-copilot")?.addEventListener("click", () => connectTool("copilot-cli"));
+  document.getElementById("connect-antigravity")?.addEventListener("click", () => connectTool("antigravity"));
   document.getElementById("connect-all")?.addEventListener("click", () => connectTool("all"));
 
   document.getElementById("btn-restart-onboarding")?.addEventListener("click", () => {
