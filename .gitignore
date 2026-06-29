@@ -24,3 +24,7 @@ src-tauri/bin/
 *.njsproj
 *.sln
 *.sw?
+
+# Stream Deck Build Artifacts
+stream-deck/com.semaphore.streamdeck.sdPlugin/bin/
+stream-deck/com.semaphore.streamdeck.sdPlugin/imgs/

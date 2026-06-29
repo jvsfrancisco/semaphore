@@ -45,6 +45,7 @@ export interface LocaleStrings {
     codex: string;
     gemini: string;
     copilot: string;
+    antigravity: string;
     all: string;
     connected: string;
     failed: string;
@@ -148,6 +149,7 @@ export const locales: Record<Locale, LocaleStrings> = {
       codex: "Codex CLI",
       gemini: "Gemini CLI",
       copilot: "Copilot CLI",
+      antigravity: "Antigravity",
       all: "Connect all",
       connected: "Connected",
       failed: "Install failed",
@@ -273,6 +275,7 @@ export const locales: Record<Locale, LocaleStrings> = {
       codex: "Codex CLI",
       gemini: "Gemini CLI",
       copilot: "Copilot CLI",
+      antigravity: "Antigravity",
       all: "Conectar todas",
       connected: "Conectado",
       failed: "Falha na instalação",
